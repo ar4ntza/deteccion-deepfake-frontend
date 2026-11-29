@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MIN_SEG } from '../config';
 
 const ITEMS = [
   {
@@ -32,7 +33,7 @@ const ITEMS = [
     body: (
       <>
         <p>Cada modelo muestra la clase que considera más probable y su porcentaje. Por ejemplo, «78 % voz falsa» significa que el modelo asigna 78 % a que la voz es falsa y 22 % a que es real. Los porcentajes se calibran con datos de validación, de modo que 50 % es el punto en el que cada modelo cambia de opinión.</p>
-        <p>Es normal que la CNN y la LSTM no siempre coincidan: analizan el audio de formas distintas, y por eso se comparan. Si el audio dura más de 10 segundos, se analizan hasta 8 fragmentos y se promedian sus resultados; si dura menos, se repite su contenido hasta completar la ventana de análisis. Antes del análisis, todos los audios se llevan a la misma banda de frecuencias (hasta 8 kHz), para que una nota de voz de celular y una grabación de estudio sean comparables.</p>
+        <p>Es normal que la CNN y la LSTM no siempre coincidan: analizan el audio de formas distintas, y por eso se comparan. El audio debe durar al menos {MIN_SEG} segundos. Si dura más de 10 segundos, se analizan hasta 8 fragmentos y se promedian sus resultados; si dura menos, se repite su contenido hasta completar la ventana de análisis. Antes del análisis, todos los audios se llevan a la misma banda de frecuencias (hasta 8 kHz), para que una nota de voz de celular y una grabación de estudio sean comparables.</p>
         <p>El botón «Ver otras condiciones» muestra cómo responden las versiones A y C de cada modelo. Sirven para comparar, no son el resultado principal.</p>
         <p>El porcentaje es la confianza del modelo, no una certeza: ningún resultado es definitivo.</p>
       </>

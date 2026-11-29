@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { analyzeAudio } from '../api';
+import Recorder from './Recorder';
+import { MIN_SEG, MAX_REC_SEG } from '../config';
 
 const MAX_MB = 25;
 const N = 72;
 
 const PASOS = [
-  { t: 'Carga tu archivo de audio.', d: `Selecciona una grabación de voz desde tu equipo o arrástrala al área indicada. El sistema admite archivos en formato WAV, MP3, FLAC y OGG, con un tamaño máximo de ${MAX_MB} MB.` },
-  { t: 'Dos programas lo escuchan.', d: 'El sistema transforma el audio en una representación visual que permite observar cómo varía su frecuencia a lo largo del tiempo. Dos modelos de inteligencia artificial analizan esta representación con enfoques complementarios: uno identifica patrones visuales, como texturas y características espaciales; mientras que el otro analiza las variaciones temporales y las relaciones entre los sonidos.' },
-  { t: 'Recibes un porcentaje.', d: 'Cada modelo proporciona un porcentaje de confianza que indica qué tan probable considera que la voz sea auténtica o generada artificialmente. Los resultados pueden diferir entre ambos modelos, ya que cada uno evalúa características distintas de la representación del audio.' },
+  { t: 'Sube o graba tu audio.', d: `Elige una grabación de voz desde tu equipo, arrástrala aquí o grábala en el momento con tu micrófono. Aceptamos WAV, MP3, FLAC y OGG de hasta ${MAX_MB} MB, con una duración mínima de ${MIN_SEG} segundos.` },
+  { t: 'Dos programas lo escuchan.', d: 'Convertimos el sonido en una imagen que muestra cómo cambia su tono con el tiempo. Dos inteligencias artificiales la revisan, cada una a su manera: una la mira como una fotografía, buscando texturas; la otra la sigue como una melodía, atenta al ritmo y a cómo se enlazan los sonidos.' },
+  { t: 'Recibes un porcentaje.', d: 'Cada una indica qué tan segura está de que la voz sea real o falsa. Es normal que no siempre coincidan: miran el audio de formas distintas.' },
 ];
 
 // Mensajes de la pantalla de carga. Avanzan por tiempo (el servidor no informa su progreso real).
@@ -28,6 +30,14 @@ const veredicto = (fakePct) => {
   const fake = fakePct >= 50;
   return { fake, pct: Math.round(fake ? fakePct : 100 - fakePct) };
 };
+
+// Duración del audio según el navegador (null si no puede leerla; entonces decide el servidor)
+const duracion = (file) => new Promise((res) => {
+  const a = new Audio(); const u = URL.createObjectURL(file);
+  const fin = (v) => { URL.revokeObjectURL(u); res(Number.isFinite(v) ? v : null); };
+  a.preload = 'metadata'; a.onloadedmetadata = () => fin(a.duration); a.onerror = () => fin(null);
+  setTimeout(() => fin(null), 4000); a.src = u;
+});
 
 const Blur = () => (
   <div className="blur" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
@@ -165,6 +175,9 @@ export default function Analyzer() {
       return setError('El archivo debe ser de audio (WAV, MP3, FLAC, OGG o M4A).');
     if (f.size > MAX_MB * 1024 * 1024)
       return setError(`El audio pesa más de ${MAX_MB} MB. Prueba con uno más corto.`);
+    const seg = await duracion(f);
+    if (seg != null && seg < MIN_SEG)
+      return setError(`El audio dura ${seg.toFixed(1)} s y necesitamos al menos ${MIN_SEG} s. Prueba con uno más largo.`);
     soltar(); urlRef.current = URL.createObjectURL(f); setUrl(urlRef.current);
     setFile(f); setError(''); setResult(null); setStatus('loading');
     try { setResult(await analyzeAudio(f)); setStatus('done'); }
@@ -223,14 +236,17 @@ export default function Analyzer() {
         <ol className="howto-steps">
           {PASOS.map((p) => <li key={p.t}><strong>{p.t}</strong><span>{p.d}</span></li>)}
         </ol>
-        <div className={`drop ${over ? 'is-over' : ''}`} role="button" tabIndex={0}
+        <div className="howto-actions">
+        <div className={`drop ${over ? 'is-over' : ''}`} role="button" tabIndex={0} aria-label="Subir un audio"
           onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); handle(e.dataTransfer.files[0]); }}>
           <strong>Sube o arrastra tu audio</strong>
-          <span>WAV, MP3, FLAC u OGG · hasta {MAX_MB} MB</span>
+          <span>WAV, MP3, FLAC u OGG · hasta {MAX_MB} MB · mínimo {MIN_SEG} s</span>
           <input ref={input} type="file" accept="audio/*" className="sr" tabIndex={-1}
             onChange={(e) => { handle(e.target.files[0]); e.target.value = ''; }} />
+        </div>
+        <Recorder minSeg={MIN_SEG} maxSeg={MAX_REC_SEG} onAudio={handle} onError={setError} />
         </div>
         {error && <p className="error" role="alert">{error}</p>}
       </div>
