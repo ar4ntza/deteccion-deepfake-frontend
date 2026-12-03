@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { despertarServidor } from './api';
 import Hero from './components/Hero';
 import Analyzer from './components/Analyzer';
 import About from './components/About';
@@ -7,6 +8,7 @@ import './styles.css';
 
 export default function App() {
   const [view, setView] = useState('home'); // 'home' | 'analyze' | 'about'
+  useEffect(() => { despertarServidor(); }, []);
   return (
     <div className="stage">
       <header className="topbar">

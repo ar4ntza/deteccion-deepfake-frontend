@@ -30,11 +30,16 @@ export async function analyzeAudio(file) {
   return { ...pick(resultados), ms_total };
 }
 
-// tarjetas principales: condición B (preentrenado + afinado). `todos` alimenta "Ver otras condiciones".
+// Tarjetas principales: condición B (preentrenado + afinado). `todos` alimenta "Ver otras condiciones".
 function pick(todos) {
   const get = (arq) => {
     const r = todos.find((x) => x.arquitectura === arq && x.condicion === 'B');
     return r && { prob_fake: r.fake / 100 };
   };
   return { cnn: get('cnn'), lstm: get('lstm'), todos };
+}
+
+// En planes gratuitos (Render) el servidor se duerme tras un rato sin uso. Al abrir la página se le avisa para que despierte.
+export function despertarServidor() {
+  if (API_URL) fetch(`${API_URL}/salud`).catch(() => {});
 }
